@@ -5,6 +5,7 @@ import baseUrl from "./services/baseUrl";
 
 const FilterDropdown = ({ setProducts }) => {
     const [filters, setFilters] = useState({ brand: '', category: '', subcategory: '', search: '' });
+    const [searchInput, setSearchInput] = useState('');
     const [brands, setBrands] = useState([]);
     const [categories, setCategories] = useState([]);
     const [subCategories, setSubCategories] = useState([]);
@@ -13,6 +14,7 @@ const FilterDropdown = ({ setProducts }) => {
     const [filteredSubCategories, setFilteredSubCategories] = useState([]);
     const [openDropdown, setOpenDropdown] = useState(null);
     const dropdownRef = useRef(null);
+
     useEffect(() => {
         fetchProducts();
     }, [filters]);
@@ -71,9 +73,20 @@ const FilterDropdown = ({ setProducts }) => {
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
-        setFilters(prevFilters => ({ ...prevFilters, [name]: value }));
         if (name === 'search') {
+            setSearchInput(value);
+        } else {
+            setFilters(prevFilters => ({ ...prevFilters, [name]: value }));
             handleSearch(value, openDropdown);
+        }
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === "Enter") {
+            setFilters(prevFilters => ({
+                ...prevFilters,
+                search: searchInput
+            }));
         }
     };
 
@@ -86,13 +99,14 @@ const FilterDropdown = ({ setProducts }) => {
     };
 
     const handleClearSelection = (type, e) => {
-        e.stopPropagation(); // Prevent dropdown from toggling
+        e.stopPropagation();
         setFilters(prevFilters => ({
             ...prevFilters,
             [type.toLowerCase()]: ''
         }));
-        setOpenDropdown(type); // Keep the dropdown open
+        setOpenDropdown(type);
     };
+
     const fetchProducts = async () => {
         let query = new URLSearchParams(filters).toString();
         const response = await fetch(`${baseUrl}/api/products/products-for-pos?${query}`);
@@ -104,7 +118,7 @@ const FilterDropdown = ({ setProducts }) => {
         <div className="relative w-full" ref={dropdownRef}>
             <div className="grid grid-cols-2 gap-3 w-full">
                 {['Brand', 'Category', 'Subcategory'].map((filter, idx) => (
-                    <div key={idx} className="relative ">
+                    <div key={idx} className="relative">
                         <div
                             className="border border-gray-300 bg-white rounded-md p-2 flex justify-between items-center cursor-pointer h-12"
                             onClick={() => {
@@ -160,10 +174,11 @@ const FilterDropdown = ({ setProducts }) => {
                 <input
                     type="text"
                     placeholder="Enter Product name / SKU"
-                    className="input input-bordered w-full  h-12"
+                    className="input input-bordered w-full h-12"
                     name="search"
-                    value={filters.search || ""}
+                    value={searchInput}
                     onChange={handleFilterChange}
+                    onKeyDown={handleKeyDown}
                 />
             </div>
         </div>
