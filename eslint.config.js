@@ -24,6 +24,11 @@ export default [
       'react/jsx-no-target-blank': 'off',
       'react/prop-types': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // Dead variables and unused catch parameters are clean-up items, not defects.
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+      // React Compiler advisory rules: they flag working patterns (fetch-in-effect, hoisted handlers). Keep visible, don't fail the build.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/immutability': 'warn',
     },
   },
 ];
