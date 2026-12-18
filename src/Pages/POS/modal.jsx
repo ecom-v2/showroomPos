@@ -35,7 +35,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
   };
 
   const calculateExchangeDetails = (cartItems, exchangeTotal) => {
-    const cartTotal = cartItems.reduce((total, item) => total + item.quantity * item.price, 0);
+    const cartTotal = cartItems.reduce((total, item) => total + item.quantity * (item.price - (item.discountAmount || 0)), 0);
     const difference = exchangeTotal - cartTotal;
 
     setExchangeDetails({
@@ -103,81 +103,81 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
     };
   }, []);
   return (
-    <div className="flex bg-white  flex-col top-5 items-center justify-center w-full h-5/6 py-2">
-      <div className="w-full p-6 bg-white rounded-md">
-        <div className="flex mb-4">
-          <div className="w-4/10 pr-2">
+    <div className="w-full">
+      <div className="w-full p-2 bg-white">
+        <div className="flex flex-col lg:flex-row gap-6 mb-4">
+          <div className="lg:w-80 shrink-0">
             <div className="mb-4">
-              <h2 className="text-lg font-bold mb-2">Exchange Details</h2>
-              <table className="w-full min-w-96 text-left border-collapse">
+              <h2 className="text-base font-semibold text-slate-900 mb-3">Exchange details</h2>
+              <table className="table table-sm w-full text-left border border-slate-200 rounded-lg overflow-hidden text-sm">
                 <tbody>
                   <tr>
-                    <td className="border px-4 py-2">Exchange Product</td>
-                    <td className="border px-4 py-2">{exchangeDetails.exchangeProduct}</td>
+                    <td className="border-b border-slate-200 px-3 py-2">Exchange Product</td>
+                    <td className="border-b border-slate-200 px-3 py-2">{exchangeDetails.exchangeProduct}</td>
                   </tr>
                   <tr>
-                    <td className="border px-4 py-2">Exchange Total</td>
-                    <td className="border px-4 py-2">{exchangeDetails.exchangeTotal}</td>
+                    <td className="border-b border-slate-200 px-3 py-2">Exchange Total</td>
+                    <td className="border-b border-slate-200 px-3 py-2">{exchangeDetails.exchangeTotal}</td>
                   </tr>
                   <tr>
-                    <td className="border px-4 py-2">Difference</td>
-                    <td className="border px-4 py-2">{exchangeDetails.difference}</td>
+                    <td className="border-b border-slate-200 px-3 py-2">Difference</td>
+                    <td className="border-b border-slate-200 px-3 py-2">{exchangeDetails.difference}</td>
                   </tr>
                   <tr>
-                    <td className="border px-4 py-2">Cart Total</td>
-                    <td className="border px-4 py-2">{exchangeDetails.cartTotal}</td>
+                    <td className="border-b border-slate-200 px-3 py-2">Cart Total</td>
+                    <td className="border-b border-slate-200 px-3 py-2">{exchangeDetails.cartTotal}</td>
                   </tr>
 
                   <tr>
-                    <td className="border px-4 py-2">Invoice No</td>
-                    <td className="border px-4 py-2">{invoiceNo}</td>
+                    <td className="border-b border-slate-200 px-3 py-2">Invoice No</td>
+                    <td className="border-b border-slate-200 px-3 py-2">{invoiceNo}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
-          <div className="w-full pl-2">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center justify-center">
               <input
                 type="text"
                 value={invoiceNo}
                 onChange={handleInvoiceChange}
                 placeholder="Enter Full Invoice No"
-                className="w-[600px] p-2 border border-gray-300 rounded"
+                aria-label="Invoice number" className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100 max-w-xl"
               />
             </div>
 
-            <div className="overflow-x-auto mt-10">
-              <table className="min-w-full bg-white border">
+            <div className="overflow-x-auto mt-4 border border-slate-200 rounded-lg">
+              <table className="table table-sm w-full text-sm">
                 <thead>
                   <tr>
-                    <th className="px-4 py-2 bg-purple-500 text-white">Product Name</th>
-                    <th className="px-4 py-2 bg-purple-500 text-white">Qty</th>
-                    <th className="px-4 py-2 bg-purple-500 text-white">Price</th>
-                    <th className="px-4 py-2 bg-purple-500 text-white">Total</th>
-                    <th className="px-4 py-2 bg-purple-500 text-white">Action</th>
+                    <th className="px-3 py-2 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 font-semibold">Product Name</th>
+                    <th className="px-3 py-2 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 font-semibold">Qty</th>
+                    <th className="px-3 py-2 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 font-semibold">Price</th>
+                    <th className="px-3 py-2 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 font-semibold">Total</th>
+                    <th className="px-3 py-2 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map((product, index) => (
                     <tr key={index}>
-                      <td className="border px-4 py-2">{product.title}</td>
-                      <td className="border px-4 py-2">
+                      <td className="border-b border-slate-200 px-3 py-2">{product.title}</td>
+                      <td className="border-b border-slate-200 px-3 py-2">
                         <input
                           type="number"
                           min="1"
                           max={product.quantity}
                           value={product.quantity}
                           onChange={(e) => handleQuantityChange(index, e.target.value)}
-                          className="w-16 p-1 border border-gray-300 rounded"
+                          aria-label="Quantity" className="w-16 h-8 px-2 rounded-md border border-slate-300 text-sm"
                         />
                       </td>
-                      <td className="border px-4 py-2">${product.price}</td>
-                      <td className="border px-4 py-2">${product.price * product.quantity}</td>
-                      <td className="border px-4 py-2">
+                      <td className="border-b border-slate-200 px-3 py-2">{product.price}</td>
+                      <td className="border-b border-slate-200 px-3 py-2">{product.price * product.quantity}</td>
+                      <td className="border-b border-slate-200 px-3 py-2">
                         <button
                           onClick={() => handleRemoveProduct(index)}
-                          className="text-red-500"
+                          className="text-red-600 hover:underline cursor-pointer text-sm"
                         >
                           Remove
                         </button>
@@ -189,16 +189,16 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
             </div>
           </div>
         </div>
-        <div className="flex justify-center ml-40 mt-10">
+        <div className="flex justify-end gap-2 mt-6 border-t border-slate-200 pt-4">
           <button
             onClick={clearExchange}
-            className="w-96 p-2 mr-2 text-white bg-red-500 rounded"
+            className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 border border-red-300 text-red-700 hover:bg-red-50"
           >
             Clear Exchange(Esc)
           </button>
           <button
             onClick={continueExchange}
-            className="w-96 p-2 ml-2 text-white bg-green-500 rounded"
+            className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-green-600 text-white hover:bg-green-700 px-8"
           >
             Continue
           </button>

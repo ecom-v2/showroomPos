@@ -38,14 +38,14 @@ const HoldSaleModal = ({ isOpen, onClose, orderItems, userInfo, setOrders, setUs
     };
 
     return (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center">
-            <div className="bg-white fixed top-5 rounded shadow-lg w-1/3 p-4">
-                <div className="flex justify-between items-center border-b pb-2 mb-4">
-                    <h2 className="text-lg font-semibold">Hold Sale</h2>
-                    <button onClick={onClose} className="text-gray-600 text-3xl">&times;</button>
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1100] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-12">
+            <div className="w-full rounded-xl bg-white shadow-xl border border-slate-200 max-w-md p-5">
+                <div className="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                    <h2 className="text-base font-semibold text-slate-900 m-0">Hold Sale</h2>
+                    <button type="button" aria-label="Close" onClick={onClose} className="text-slate-500 hover:text-slate-900 text-2xl leading-none px-2 cursor-pointer">&times;</button>
                 </div>
                 <div className="mb-4">
-                    <label htmlFor="note" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="note" className="block text-sm font-medium text-slate-700">
                         Note
                     </label>
                     <textarea
@@ -53,14 +53,15 @@ const HoldSaleModal = ({ isOpen, onClose, orderItems, userInfo, setOrders, setUs
                         id="note"
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        className="mt-1 p-2 border border-gray-300 rounded w-full"
+                        rows={3} className="mt-1 p-3 rounded-lg border border-slate-300 w-full text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15"
                         placeholder="Note"
                     />
                 </div>
-                <div className="text-right">
+                <div className="flex justify-end gap-2">
+                    <button type="button" onClick={onClose} className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 border border-slate-300 text-slate-700 hover:bg-slate-100">Cancel</button>
                     <button
                         onClick={handleHold}
-                        className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+                        className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-slate-900 text-white hover:bg-slate-700"
                     >
                         Hold
                     </button>

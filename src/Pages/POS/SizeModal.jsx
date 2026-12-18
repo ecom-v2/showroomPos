@@ -15,10 +15,10 @@ const SizeModal = ({ product, onSizeSelect, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-      <div className="bg-white p-4 rounded shadow-lg w-96">
-        <h2 className="text-xl mb-4">{product.productName}</h2>
-        <select className="w-full p-2 border rounded" onChange={handleSizeChange}>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/50 p-4">
+      <div className="w-full rounded-xl bg-white shadow-xl border border-slate-200 max-w-sm p-5">
+        <h2 className="text-base font-semibold text-slate-900 mb-3">{product.productName}</h2>
+        <select aria-label="Size" className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100" onChange={handleSizeChange}>
           <option value="">Select Size</option>
           {product?.sizeDetails?.map((size, index) => (
             <option key={index} value={size.size}>
@@ -26,11 +26,11 @@ const SizeModal = ({ product, onSizeSelect, onClose }) => {
             </option>
           ))}
         </select>
-        <div className="flex justify-end mt-4">
-          <button className="btn bg-red-500 text-white mr-2" onClick={onClose}>
+        <div className="flex justify-end gap-2 mt-5">
+          <button className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 border border-slate-300 text-slate-700 hover:bg-slate-100" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn bg-green-500 text-white" onClick={handleConfirm}>
+          <button className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-green-600 text-white hover:bg-green-700" onClick={handleConfirm}>
             Confirm
           </button>
         </div>

@@ -68,6 +68,11 @@ const FilterDropdown = ({ setProducts }) => {
             setFilteredCategories(categories.filter(category => category.name.toLowerCase().includes(searchTerm.toLowerCase())));
         } else if (type === 'Subcategory') {
             setFilteredSubCategories(subCategories.filter(subCategory => subCategory.name.toLowerCase().includes(searchTerm.toLowerCase())));
+        } else if (type === 'product') {
+            setFilters(prevFilters => ({
+                ...prevFilters,
+                search: searchTerm
+            }));
         }
     }, 300);
 
@@ -75,6 +80,7 @@ const FilterDropdown = ({ setProducts }) => {
         const { name, value } = e.target;
         if (name === 'search') {
             setSearchInput(value);
+            handleSearch(value, 'product');
         } else {
             setFilters(prevFilters => ({ ...prevFilters, [name]: value }));
             handleSearch(value, openDropdown);
@@ -129,7 +135,7 @@ const FilterDropdown = ({ setProducts }) => {
                                 }
                             }}
                         >
-                            <span className="flex-grow uppercase">
+                            <span className="grow uppercase">
                                 {filters[filter.toLowerCase()] || `${filter.toLowerCase()}`}
                             </span>
                             {filters[filter.toLowerCase()] && (

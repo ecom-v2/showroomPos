@@ -2,14 +2,16 @@
 
 import { RouterProvider } from "react-router-dom"
 import { router } from "./Routes/Routes"
-import store from "./lib/store"
+import ErrorBoundary from "./Components/ErrorBoundary"
 
 
 function App() {
 
   return (
     <>
-      <RouterProvider store={store} router={router} />
+      <ErrorBoundary>
+        <RouterProvider router={router} />
+      </ErrorBoundary>
     </>
   )
 }

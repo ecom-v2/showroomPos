@@ -8,7 +8,6 @@ const Invoice = () => {
   const [order, setOrder] = useState(null); // State to store order data
   const [loading, setLoading] = useState(true); // State to manage loading state
   const [error, setError] = useState(null);
-  console.log(order);
   
   useEffect(() => {
     // Function to fetch order data
@@ -55,9 +54,6 @@ const Invoice = () => {
     second: '2-digit',
   });
 
-  console.log(order);
-  
-
   return (
     <div className="w-[90mm] h-screen mx-auto p-2  font text-black">
       <div className="text-center mb-4">
@@ -71,7 +67,8 @@ const Invoice = () => {
         <div className="flex justify-between">
           <div>
             <p className="">Invoice: {order.invoice}</p>
-            <p>Served by: {order.manager.fullName}</p>
+            <p>Served by: {order.manager?.fullName || 'N/A'}</p>
+            {order.employee?.name && <p>Referred by: {order.employee.name}</p>}
           </div>
           <div className="text-right">
             <p>Date: {formattedDate}</p>
@@ -93,11 +90,11 @@ const Invoice = () => {
         <tbody>
           {order.cartItems.map((item, index) => (
             <tr key={index}>
-              <td className="py-1 text-[13px] font-bold"><span className='text-[12px] p_name'>{item.productId.productName}</span> <br /> {item.SKU} - {item.barcode} ({item.size})</td>
-              <td className="py-1 text-[13px] font-bold">{item.quantity}</td>
-              <td className="py-1 text-[13px] font-bold">{item.price + item.discountAmount}</td>
-              <td className="py-1 text-[13px] font-bold">{item.discountAmount}</td>
-              <td className="py-1 text-[13px] font-bold">{item.price}</td>
+              <td className="py-1 text-[13px] font-bold"><span className='text-[12px] p_name'>{item.productId?.productName}</span> <br /> {item.SKU} - {item.barcode} ({item.size})</td>
+              <td className="py-1 text-[13px] font-bold">{item.quantity || 0}</td>
+              <td className="py-1 text-[13px] font-bold">{(item.price || 0) + (item.discountAmount || 0)}</td>
+              <td className="py-1 text-[13px] font-bold">{item.discountAmount || 0}</td>
+              <td className="py-1 text-[13px] font-bold">{item.price || 0}</td>
             </tr>
           ))}
         </tbody>
@@ -138,15 +135,15 @@ const Invoice = () => {
       <section className="mb-4 text-xs font-bold leading-6">
         <div className="flex justify-between">
           <p>Sub Total</p>
-          <p>{order.totalAmount + order.discount }</p>
+          <p>{(order.totalAmount + order.discount + (Number(order?.membership?.membershipDiscount) || 0)).toFixed(2)}</p>
         </div>
         <div className="flex justify-between">
           <p>Discount</p>
-          <p>{order.discount}</p>
+          <p>{Number(order.discount).toFixed(2)}</p>
         </div>
         {order?.membership && <div className="flex justify-between">
           <p>Membership Discount</p>
-          <p>{order?.membership?.membershipDiscount}</p>
+          <p>{Number(order?.membership?.membershipDiscount || 0).toFixed(2)}</p>
         </div>}
         <div className="flex justify-between">
           <p className=''>VAT+</p>
@@ -154,7 +151,7 @@ const Invoice = () => {
         </div>
         <div className="flex justify-between font-bold">
           <p>Net Amount</p>
-          <p>{order.totalAmount}</p>
+          <p>{Number(order.totalAmount).toFixed(2)}</p>
         </div>
       </section>
       <section className="mb-4 text-xs font-bold leading-6">

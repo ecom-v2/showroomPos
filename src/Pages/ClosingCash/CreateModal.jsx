@@ -5,6 +5,7 @@ import baseUrl from "../../Components/services/baseUrl";
 function CreateModal() {
     const [cashList, setCashList] = useState([{ denomination: 1, pieces: 0 }]);
     const [total, setTotal] = useState(0);
+    const [isSubmitting, setSubmitting] = useState(false);
 
     // Denominations to select from
     const denominations = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
@@ -30,13 +31,14 @@ function CreateModal() {
     // Calculate total amount of cash
     const calculateTotal = () => {
         let totalAmount = cashList.reduce((acc, curr) => {
-            return acc + curr.denomination * parseInt(curr.pieces);
+            return acc + curr.denomination * (parseInt(curr.pieces) || 0);
         }, 0);
         setTotal(totalAmount);
     };
 
     const handleSubmit = async () => {
-        const manager = JSON.parse(localStorage.getItem('userId'));
+        const manager = (() => { try { return JSON.parse(localStorage.getItem('userId')); } catch { return null; } })();
+        setSubmitting(true);
         try {
             const data = {
                 cashList,
@@ -50,16 +52,16 @@ function CreateModal() {
                 },
                 body: JSON.stringify(data),
             });
-            console.log(response);
 
             if (!response.ok) {
                 throw new Error('Network response was not ok');
             }
             const result = await response.json();
-            console.log('Data submitted successfully:', result);
             alert('Data submitted successfully')
         } catch (error) {
             console.error('Error submitting data:', error);
+        } finally {
+            setSubmitting(false);
         }
     };
     return (
@@ -140,10 +142,11 @@ function CreateModal() {
 
                 {/* Submit Button */}
                 <button
-                    className="bg-purple-500 mt-4 text-white px-6 py-2 rounded-md hover:bg-purple-600"
+                    className="bg-purple-500 mt-4 text-white px-6 py-2 rounded-md hover:bg-purple-600 disabled:opacity-50"
                     onClick={handleSubmit}
+                    disabled={isSubmitting}
                 >
-                    Submit
+                    {isSubmitting ? 'Submitting...' : 'Submit'}
                 </button>
             </div>
         </div>

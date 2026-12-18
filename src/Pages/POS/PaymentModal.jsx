@@ -6,8 +6,9 @@ import { CiBarcode } from "react-icons/ci";
 import axios from 'axios';
 
 
-const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItems, discount, exchangeDetails, exchangeAmount,cardNumber, membershipDiscount }) => {
+const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInfo, orderItems, discount, exchangeDetails, exchangeAmount,cardNumber, membershipDiscount }) => {
   const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [payments, setPayments] = useState([
     { id: 1, accountType: 'Cash', paymentOption: '', accountNumber: '', amount: '' },
   ]);
@@ -36,11 +37,8 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
   }, []);
   // Handle the account type selection
   const handleAccountTypeChange = (id, value) => {
-    console.log(value);
-    
     // Find payment options for the selected account type
     const selectedAccount = accounts.find((acc) => acc.accountType === value);
-    console.log(selectedAccount);
     
     const paymentOptions = selectedAccount ? selectedAccount.payments : [];
 
@@ -88,14 +86,18 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
   };
 
   const handleApplyGiftCard = async () => {
+    // Check if gift card already applied
+    if (payments.some(p => p.accountType === 'gift card' && p.giftCardCode === giftCardCode)) {
+      alert('Gift card already applied');
+      return;
+    }
     try {
       // Make the API request to apply the gift card
       const response = await axios.get(`${baseUrl}/api/giftcards/apply/${giftCardCode}`);
       setGiftAmount(response.data.amount)
       setAppliedGiftCard(response.data.code)
-      const newPayment = { id: Date.now(), accountType: 'gift card', paymentOption: '', amount: response.data.amount, paymentOptions: [] };
-      console.log(payments[0].accountType);
-      
+      const newPayment = { id: Date.now(), accountType: 'gift card', paymentOption: '', amount: response.data.amount, paymentOptions: [], giftCardCode: response.data.code };
+
       if(payments.length == 1 && payments[0].amount == ''){
         setPayments([newPayment]);
       }else{
@@ -124,22 +126,28 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
 
 
   const totalAmount = payments.reduce(
-    (acc, payment) => acc + Number(payment.amount || 0),
-    0
+    (acc, payment) => Math.round((acc + Number(payment.amount || 0)) * 100) / 100, 0
   );
   const [remark, setRemark] = useState('');
   const totalDiscount = discount.type === 'percentage' ? finalAmount * discount.value / 100 : discount.value
 
-  const change = totalAmount - finalAmount;
+  const change = Math.round((totalAmount - finalAmount) * 100) / 100;
   const totalOrderDiscount = orderItems.reduce((acc, item) => acc + item.discountAmount * item.quantity, 0);
 
   const handleCheckOut = async () => {
+    if (isSubmitting) return;
     if (change < 0) {
       alert('Pay More....!');
     } else {
       setLoading(true);
+      setIsSubmitting(true);
       const userIdString = localStorage.getItem('userId');
-      const userId = JSON.parse(userIdString);
+      let userId;
+      try {
+        userId = JSON.parse(userIdString);
+      } catch {
+        userId = null;
+      }
       const orderData = {
         serialId: 'showroom',
         name: userInfo.name,
@@ -165,6 +173,7 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
         note: '',
         area: '',
         manager: userId,
+        employeeId,
         payments,
         exchangeAmount,
         exchangeDetails,
@@ -190,7 +199,6 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
           const responseData = await response.json();
           alert('Order placed successfully!');
           window.location.href = `/invoice/${responseData.order._id}`;
-          console.log(responseData);
         } else {
           console.error('There was an error placing the order:', response);
         }
@@ -198,6 +206,7 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
         console.error('There was an error placing the order:', error);
       } finally {
         setLoading(false); // Set loading to false after the request completes
+        setIsSubmitting(false);
       }
     }
   };
@@ -206,7 +215,9 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
       setPaymentModalVisible(false);
     }
     else if (event.key === "Enter") {
-      handleCheckOut();
+      if (event.target.tagName !== 'INPUT' && event.target.tagName !== 'TEXTAREA') {
+        handleCheckOut();
+      }
     }
   };
 
@@ -219,15 +230,14 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-  console.log(payments);
 
   return (
-    <div className="fixed w-full inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-      <div className="bg-white min-h-4/6 fixed top-6 rounded-lg shadow-lg p-6 w-full max-w-7xl h-fit ">
-        <div className="flex space-x-6">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1100] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-12">
+      <div className="bg-white rounded-xl shadow-xl border border-slate-200 p-5 w-full max-w-6xl">
+        <div className="flex flex-col lg:flex-row gap-5">
           {/* Payment Details Section */}
-          <div className="w-1/3 text-lg bg-gray-100 p-4 rounded">
-            <h3 className="font-bold mb-2">Payment Details</h3>
+          <div className="lg:w-5/12 text-sm bg-slate-50 border border-slate-200 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold text-slate-900 mb-2">Summary</h3>
             <table className="table-auto w-full">
               <tbody>
                 <tr>
@@ -246,10 +256,10 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
             </table>
           </div>
           {/* Payment Type Section */}
-          <div className="w-2/3 space-y-4">
-            <div className="flex justify-center items-center mb-4 bg-[#7a8882]">
-              <h2 className="text-2xl font-bold p-3 text-white">
-                Total Amount: <span className="text-[#ffd400]">{finalAmount.toFixed(2)} </span>TK
+          <div className="lg:w-7/12 space-y-4">
+            <div className="flex justify-between items-center mb-4 bg-slate-900 rounded-lg px-4">
+              <h2 className="text-xl font-semibold py-3 m-0 text-white flex w-full justify-between">
+                <span className="text-slate-300 font-normal">Total amount</span> <span className="tabular-nums">{finalAmount.toFixed(2)} TK</span>
               </h2>
             </div>
             <label className="input rounded-sm input-bordered flex items-center gap-2 my-3 h-10">
@@ -268,13 +278,13 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                 Apply
               </button>
             </label>
-            <div className='max-h-40 overflow-y-scroll mt-5 w-full'>
+            <div className='max-h-44 overflow-y-auto mt-3 w-full'>
               {payments?.map((payment) => (
                 <div className="grid grid-cols-5 gap-4 mb-2" key={payment.id}>
                   {/* Payment Type */}
                   <div className="col-span-1">
                     <select
-                      className="w-full p-2 border rounded"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
                       value={payment.accountType}
                       disabled = {payment.accountType == 'gift card'}
                       onChange={(e) => handleAccountTypeChange(payment.id, e.target.value)}
@@ -291,7 +301,7 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                   {/* Payment Option */}
                   <div className="col-span-1">
                     <select
-                      className="w-full p-2 border rounded"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
                       value={payment.paymentOption}
                       disabled = {payment.accountType == 'gift card' || payment.accountType=='cash'}
                       onChange={(e) => handleInputChange(payment.id, 'paymentOption', e.target.value)}
@@ -313,7 +323,7 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                       placeholder="accountNumber"
                       value={payment.accountNumber}
                       onChange={(e) => handleInputChange(payment.id, 'accountNumber', e.target.value)}
-                      className="w-full p-2 border rounded"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
                     />
                   </div>
                   <div className="col-span-1">
@@ -323,18 +333,18 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                       placeholder="Amount"
                       value={payment.amount}
                       onChange={(e) => handleInputChange(payment.id, 'amount', e.target.value)}
-                      className="w-full p-2 border rounded"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
                     />
                   </div>
 
                   {/* Action Buttons */}
                   <div className="col-span-1 flex items-center space-x-2">
-                    <button className="text-blue-500 p-2" onClick={addPaymentRow}>
+                    <button aria-label="Add payment line" className="text-slate-700 hover:bg-slate-100 rounded-md p-2 cursor-pointer" onClick={addPaymentRow}>
                       <PiPlus />
                     </button>
                     {payments.length > 1 && (
                       <button
-                        className="text-red-500 p-2"
+                        aria-label="Remove payment line" className="text-red-600 hover:bg-red-50 rounded-md p-2 cursor-pointer"
                         onClick={() => removePaymentRow(payment.id)}
                       >
                         <TbTrash />
@@ -354,7 +364,7 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                   placeholder="Change"
                   value={change.toFixed(2)}
                   readOnly
-                  className="w-full p-2 border rounded"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
                 />
               </label>
               <input
@@ -362,19 +372,19 @@ const PaymentModal = ({ setPaymentModalVisible, finalAmount, userInfo, orderItem
                 placeholder="Remark"
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                className="w-full p-2 border rounded"
+                className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 disabled:bg-slate-100"
               />
             </div>
-            <div className="flex justify-between items-center mt-6 gap-5">
-              <button onClick={() => setPaymentModalVisible(false)} className="bg-red-500 text-white px-6 py-2 rounded w-full">
+            <div className="flex justify-between items-center mt-4 gap-3 border-t border-slate-200 pt-4">
+              <button onClick={() => setPaymentModalVisible(false)} className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 border border-slate-300 text-slate-700 hover:bg-slate-100 w-full">
                 Cancel [Esc]
               </button>
               <button
-                className={`bg-green-500 text-white px-6 py-2 rounded w-full ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-green-600 text-white hover:bg-green-700 w-full font-semibold ${loading || isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                 onClick={handleCheckOut}
-                disabled={loading} // Disable button when loading
+                disabled={loading || isSubmitting} // Disable button when loading or submitting
               >
-                {loading ? 'Processing...' : 'Checkout'}
+                {loading || isSubmitting ? 'Processing...' : 'Checkout'}
               </button>
             </div>
           </div>

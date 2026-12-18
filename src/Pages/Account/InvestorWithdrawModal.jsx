@@ -4,13 +4,14 @@ import baseUrl from "../../Components/services/baseUrl";
 import { PiPlus } from "react-icons/pi";
 import { TbTrash } from "react-icons/tb";
 
-const InvestorWithdrawModal = ({ show, handleClose, fetchMyRequest }) => {
+const InvestorWithdrawModal = ({ show, handleClose, fetchMyRequest, investorId }) => {
   const [payments, setPayments] = useState([
     { id: 1, accountType: 'Cash', paymentOption: '', accountNumber: '', amount: '' },
   ]);
   const [accounts, setAccounts] = useState([]); // Store the accounts data
+  const [investorIdState, setInvestorIdState] = useState(null);
 
-  // Fetch accounts data from API
+  // Fetch accounts data and investor ID from API
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -24,8 +25,27 @@ const InvestorWithdrawModal = ({ show, handleClose, fetchMyRequest }) => {
       }
     };
 
+    const fetchInvestorId = async () => {
+      // If investorId is passed as a prop, use it; otherwise fetch from API
+      if (investorId) {
+        setInvestorIdState(investorId);
+        return;
+      }
+      try {
+        // Showroom withdrawals are handed to the accountant (the old "default investor" endpoint never existed)
+        const response = await fetch(`${baseUrl}/api/auth/users/accountant`);
+        if (response.ok) {
+          const data = await response.json();
+          setInvestorIdState(data._id || data.id);
+        }
+      } catch (error) {
+        console.error('Error fetching investor ID:', error);
+      }
+    };
+
     fetchData();
-  }, []);
+    fetchInvestorId();
+  }, [investorId]);
   // Handle the account type selection
   const handleAccountTypeChange = (id, value) => {
     // Find payment options for the selected account type
@@ -97,7 +117,7 @@ const InvestorWithdrawModal = ({ show, handleClose, fetchMyRequest }) => {
       amount: totalAmount,
       accountType: 'Showroom Account',
       senderId,
-      receiverId:'67d7e99fc1252e5982dc61e7', 
+      receiverId: investorIdState,
       type: "showroom-Withdraw",
       payments
     };
