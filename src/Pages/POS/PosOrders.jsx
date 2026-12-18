@@ -175,21 +175,22 @@ const PosOrders = () => {
 
   const handleQuantityChange = (index, increment) => {
     const newOrderItems = [...orderItems];
-    newOrderItems[index].quantity = Math.max(1, newOrderItems[index].quantity + increment);
+    newOrderItems[index].quantity = Math.max(1, (Number(newOrderItems[index].quantity) || 1) + increment);
     setOrderItems(newOrderItems);
   };
   const handleDiscountChange = (index, field, value) => {
     setDiscount((prevDiscount) => ({ ...prevDiscount, value: 0 }));
     const newOrderItems = [...orderItems];
     newOrderItems[index][field] = parseFloat(value) || 0;
-    const basePrice = newOrderItems[index].salePrice || newOrderItems[index].regularPrice;
+    // Discounts are always worked out from the regular price (not the already-discounted price).
+    const basePrice = Number(newOrderItems[index].regularPrice) || 0;
     if (field === 'discountPercent') {
       newOrderItems[index].discountAmount = r2((basePrice * newOrderItems[index].discountPercent) / 100);
     } else {
-      newOrderItems[index].discountPercent = r2((newOrderItems[index].discountAmount / basePrice) * 100);
+      newOrderItems[index].discountPercent = basePrice > 0 ? r2((newOrderItems[index].discountAmount / basePrice) * 100) : 0;
     }
 
-    newOrderItems[index].salePrice = r2(newOrderItems[index].regularPrice - newOrderItems[index].discountAmount);
+    newOrderItems[index].salePrice = r2(Math.max(0, basePrice - newOrderItems[index].discountAmount));
     setOrderItems(newOrderItems);
   };
 
@@ -269,9 +270,20 @@ const PosOrders = () => {
         throw new Error('Product not found or server error');
       }
       const data = await response.json();
+      // Make sure a scanned item is a complete cart line, so totals can never show NaN.
+      const regularPrice = Number(data.regularPrice ?? data.salePrice) || 0;
+      const salePrice = Number(data.salePrice ?? regularPrice) || 0;
       setOrderItems([
         ...orderItems,
-        data
+        {
+          ...data,
+          productId: data.productId || data._id,
+          regularPrice,
+          salePrice,
+          discountAmount: r2(Math.max(0, regularPrice - salePrice)),
+          discountPercent: regularPrice > 0 ? r2(((regularPrice - salePrice) / regularPrice) * 100) : 0,
+          quantity: Number(data.quantity) > 0 ? Number(data.quantity) : 1,
+        }
       ]);
       setBarcode('')
     } catch (err) {
