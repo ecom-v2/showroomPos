@@ -58,8 +58,8 @@ const Invoice = () => {
     <div className="w-[90mm] h-screen mx-auto p-2  font text-black">
       <div className="text-center mb-4">
         <h1 className="text-[24px] font-bold ">Estarch</h1>
-        <p className="text-[15px] font-bold px-12">9/A (Front gate of Masjid E Noor), Near Abul Hotel, Chowdhury Para,</p>
-        <p className="text-[15px] font-bold">Malibag, Dhaka-1219</p>
+        <p className="text-[15px] font-bold px-6">Akota Market (2nd &amp; 3rd Floor), Opposite of Azmir Hotel,</p>
+        <p className="text-[15px] font-bold">Laksam, Cumilla - 3570</p>
         <p className='text-[15px] font-bold'>Email: estarch247@gmail.com</p>
         <p className="text-[15px] font-bold">Mobile: +880 1706-060651</p>
       </div>
