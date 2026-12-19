@@ -85,10 +85,14 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
     document.getElementById('my_modal_3').close()
   };
   const handleKeyDown = (event) => {
+    // This box stays on the page while hidden: only react while it is open. Otherwise Enter anywhere on the POS
+    // (a barcode scanner sends one too) wiped the customer's details and the exchange.
+    if (!document.getElementById('my_modal_3')?.open) return;
     if (event.key === "Escape") {
       clearExchange();
     }
-    else if (event.key === "Enter") {
+    else if (event.key === "Enter" && data?.invoice) {
+      event.preventDefault();
       continueExchange();
     }
   };
@@ -101,7 +105,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }); // every render, so it always sees the current invoice
   return (
     <div className="w-full">
       <div className="w-full p-2 bg-white">

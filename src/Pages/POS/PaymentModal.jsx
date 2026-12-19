@@ -156,7 +156,8 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
         address: userInfo.address,
         orderNotes: remark,
         cartItems: orderItems.map((item) => ({
-          productId: item.productId,
+          productId: item.isManual ? null : item.productId,
+          manualSku: item.isManual ? item.manualSku : undefined,
           title: item.productName,
           quantity: item.quantity,
           price: item.salePrice,
@@ -200,10 +201,13 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
           alert('Order placed successfully!');
           window.location.href = `/invoice/${responseData.order._id}`;
         } else {
-          console.error('There was an error placing the order:', response);
+          const problem = await response.json().catch(() => ({}));
+          console.error('There was an error placing the order:', response.status, problem);
+          alert(`Order not placed: ${problem.error || problem.message || 'something went wrong, please try again'}`);
         }
       } catch (error) {
         console.error('There was an error placing the order:', error);
+        alert('Order not placed: no connection to the server. Please check the internet and try again.');
       } finally {
         setLoading(false); // Set loading to false after the request completes
         setIsSubmitting(false);

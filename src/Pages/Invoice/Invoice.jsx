@@ -81,20 +81,20 @@ const Invoice = () => {
         <thead>
           <tr>
             <th className="border-b py-1">Description</th>
-            <th className="border-b py-1">Qty</th>
-            <th className="border-b py-1">MRP</th>
-            <th className="border-b py-1">Dis</th>
-            <th className="border-b py-1">Amount</th>
+            <th className="border-b py-1 pl-2 text-right">Qty</th>
+            <th className="border-b py-1 pl-2 text-right">MRP</th>
+            <th className="border-b py-1 pl-2 text-right">Dis</th>
+            <th className="border-b py-1 pl-2 text-right">Amount</th>
           </tr>
         </thead>
         <tbody>
           {order.cartItems.map((item, index) => (
             <tr key={index}>
-              <td className="py-1 text-[13px] font-bold"><span className='text-[12px] p_name'>{item.productId?.productName}</span> <br /> {item.SKU} - {item.barcode} ({item.size})</td>
-              <td className="py-1 text-[13px] font-bold">{item.quantity || 0}</td>
-              <td className="py-1 text-[13px] font-bold">{(item.price || 0) + (item.discountAmount || 0)}</td>
-              <td className="py-1 text-[13px] font-bold">{item.discountAmount || 0}</td>
-              <td className="py-1 text-[13px] font-bold">{item.price || 0}</td>
+              <td className="py-1 text-[13px] font-bold"><span className='text-[12px] p_name'>{item.productId?.productName}</span> <br /> {item.manualSku || `${item.SKU} - ${item.barcode} (${item.size})`}</td>
+              <td className="py-1 pl-2 text-right text-[13px] font-bold">{item.quantity || 0}</td>
+              <td className="py-1 pl-2 text-right text-[13px] font-bold">{(item.price || 0) + (item.discountAmount || 0)}</td>
+              <td className="py-1 pl-2 text-right text-[13px] font-bold">{item.discountAmount || 0}</td>
+              <td className="py-1 pl-2 text-right text-[13px] font-bold">{item.price || 0}</td>
             </tr>
           ))}
         </tbody>
@@ -110,10 +110,10 @@ const Invoice = () => {
          <thead>
           <tr>
             <th className="border-b py-1">Description</th>
-            <th className="border-b py-1">Qty</th>
-            <th className="border-b py-1">MRP</th>
-            <th className="border-b py-1">Dis</th>
-            <th className="border-b py-1">Amount</th>
+            <th className="border-b py-1 pl-2 text-right">Qty</th>
+            <th className="border-b py-1 pl-2 text-right">MRP</th>
+            <th className="border-b py-1 pl-2 text-right">Dis</th>
+            <th className="border-b py-1 pl-2 text-right">Amount</th>
           </tr>
         </thead>
       <tbody>
@@ -121,12 +121,12 @@ const Invoice = () => {
         {order?.exchangeDetails?.items?.map((item, index) => (
           <tr key={index}>
             <td className="py-1 font-bold">
-              {item.SKU} - {item.barcode} ({item.size})
+              {item.manualSku || `${item.SKU} - ${item.barcode} (${item.size})`}
             </td>
-            <td className="py-1 font-bold">{item.quantity}</td>
-            <td className="py-1 font-bold">{(item.price + item.discountAmount)}</td>
-            <td className="py-1 font-bold">{item.discountAmount}</td>
-            <td className="py-1 font-bold">{item.price}</td>
+            <td className="py-1 pl-2 text-right font-bold">{item.quantity}</td>
+            <td className="py-1 pl-2 text-right font-bold">{(item.price + item.discountAmount)}</td>
+            <td className="py-1 pl-2 text-right font-bold">{item.discountAmount}</td>
+            <td className="py-1 pl-2 text-right font-bold">{item.price}</td>
           </tr>
         ))}
       </tbody>

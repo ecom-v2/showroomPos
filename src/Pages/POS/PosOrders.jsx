@@ -8,6 +8,7 @@ import baseUrl from "../../Components/services/baseUrl";
 import FullScreenButton from "../../Components/FullScreenButton";
 import FilterDropdown from '../../Components/productFilter'
 import HoldList from "./HoldList";
+import ManualItemForm from "./ManualItemForm";
 import HoldSaleModal from "../../Components/HoldSaleModal";
 import { CiBarcode } from "react-icons/ci";
 import altImg from '../../assets/avater.jpg'
@@ -173,6 +174,9 @@ const PosOrders = () => {
     setSelectedProduct(null);
   };
 
+  // Old stock that is not in the system: typed in by the cashier (see ManualItemForm).
+  const handleAddManualItem = (line) => setOrderItems((items) => [...items, line]);
+
   const handleQuantityChange = (index, increment) => {
     const newOrderItems = [...orderItems];
     newOrderItems[index].quantity = Math.max(1, (Number(newOrderItems[index].quantity) || 1) + increment);
@@ -227,6 +231,8 @@ const PosOrders = () => {
   const needsEmployee = team.employees.length > 0 && !employeeId;
 
   const calculateTotalItems = () => orderItems.reduce((total, item) => total + item.quantity, 0);
+
+  const manualItems = orderItems.reduce((n, item) => n + (item.isManual ? Number(item.quantity) || 0 : 0), 0);
 
   // NOTE: Local state is intentionally used for the POS cart instead of Redux.
   // This is because the POS cart is ephemeral (per-session) and doesn't need
@@ -375,9 +381,9 @@ const PosOrders = () => {
           </div>
         </header>
 
-        <main className="grid grid-cols-12 gap-3 p-3 flex-1 min-h-0">
+        <main className="grid grid-cols-12 auto-rows-max lg:auto-rows-fr gap-3 p-3 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
           {/* Product picker */}
-          <section className="col-span-12 lg:col-span-5 flex flex-col min-h-0 bg-white border border-slate-200 rounded-xl p-3">
+          <section className="col-span-12 lg:col-span-5 flex flex-col min-h-0 max-h-[60vh] lg:max-h-none bg-white border border-slate-200 rounded-xl p-3">
             <FilterDropdown setProducts={setProducts} />
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 mt-3 overflow-y-auto pr-1 flex-1 min-h-0 auto-rows-max content-start">
               {products?.map((product, index) => (
@@ -401,7 +407,7 @@ const PosOrders = () => {
           </section>
 
           {/* Cart */}
-          <section className="col-span-12 lg:col-span-7 flex flex-col min-h-0 bg-white border border-slate-200 rounded-xl">
+          <section className="col-span-12 lg:col-span-7 flex flex-col min-h-0 lg:overflow-y-auto bg-white border border-slate-200 rounded-xl">
             <div className="p-3 border-b border-slate-200 space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input type="text" name="phone" aria-label="Phone number" placeholder="Phone number" value={userInfo.phone} onChange={handleUserInfoChange} className="h-10 w-full px-3 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15" />
@@ -470,9 +476,11 @@ const PosOrders = () => {
                   </div>
                 </div>
               )}
+
+              <ManualItemForm onAdd={handleAddManualItem} />
             </div>
 
-            <div className="flex-1 min-h-0 overflow-auto">
+            <div className="flex-1 min-h-[170px] overflow-auto">
               <table className="table table-sm w-full">
                 <thead className="sticky top-0 bg-slate-50 z-10">
                   <tr className="text-xs uppercase text-slate-500">
@@ -485,10 +493,13 @@ const PosOrders = () => {
                     <tr><td colSpan={8} className="text-center text-slate-400 py-12">Select a product to start a sale</td></tr>
                   )}
                   {orderItems.map((item, index) => (
-                    <tr key={index}>
+                    <tr key={index} className={item.isManual ? 'bg-amber-50' : undefined}>
                       <td className="text-xs">
-                        <div className="font-medium text-slate-900">{item.productName} ({item.size})</div>
-                        <div className="text-slate-500">{item.barcode} · {item.SKU}</div>
+                        <div className="flex items-center gap-1.5 text-slate-500">
+                          <span>{item.barcode || item.SKU}</span>
+                          {item.isManual && <span className="rounded bg-amber-700 px-1.5 py-px text-[10px] font-bold text-white">MANUAL</span>}
+                        </div>
+                        <div className="font-medium text-slate-900">{item.productName}{item.size ? ` (${item.size})` : ''}</div>
                       </td>
                       <td className="text-end tabular-nums">{fmt(item.regularPrice)}</td>
                       <td><input type="number" min="0" aria-label="Discount percent" value={item.discountPercent} onChange={(e) => handleDiscountChange(index, 'discountPercent', e.target.value)} className="h-8 w-16 px-2 rounded-md border border-slate-300 text-sm" /></td>
@@ -503,7 +514,7 @@ const PosOrders = () => {
                       </td>
                       <td className="text-end font-medium tabular-nums">{fmt(item.salePrice * item.quantity)}</td>
                       <td className="text-end">
-                        <button type="button" aria-label="Remove item" onClick={() => handleDelete(index)} className="h-8 px-2 rounded-md text-red-600 hover:bg-red-50 text-sm cursor-pointer">Remove</button>
+                        <button type="button" aria-label="Remove item" onClick={() => handleDelete(index)} title="Remove item" className="h-8 w-8 rounded-md border border-slate-200 bg-white text-red-600 hover:bg-red-50 text-sm cursor-pointer">✕</button>
                       </td>
                     </tr>
                   ))}
@@ -513,21 +524,23 @@ const PosOrders = () => {
 
             {/* Summary */}
             <div className="border-t border-slate-200 bg-slate-50 p-3 rounded-b-xl">
-              <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-sm">
                 <div className="flex justify-between"><span className="text-slate-500">Items</span><span className="tabular-nums">{calculateTotalItems()}</span></div>
                 <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span className="tabular-nums">{fmt(calculateTotalAmount())}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Membership discount</span><span className="tabular-nums">{fmt(membershipDiscount)}</span></div>
-                <div className="flex items-center gap-2">
+                <div className="flex justify-between"><span className="text-slate-500">Manual items</span><span className="tabular-nums font-medium text-amber-700">{manualItems}</span></div>
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Discount</span>
-                  <select aria-label="Discount type" className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm" value={discount.type} onChange={handleTypeChange}>
-                    <option value="percentage">%</option>
-                    <option value="amount">Amount</option>
-                  </select>
-                  <input aria-label="Discount value" className="h-8 w-20 px-2 rounded-md border border-slate-300 text-sm" type="number" value={discount.value} onChange={handleValueChange} placeholder="0" />
+                  <span className="flex gap-2">
+                    <select aria-label="Discount type" className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm" value={discount.type} onChange={handleTypeChange}>
+                      <option value="percentage">%</option>
+                      <option value="amount">Amount</option>
+                    </select>
+                    <input aria-label="Discount value" className="h-8 w-20 px-2 rounded-md border border-slate-300 text-sm" type="number" value={discount.value} onChange={handleValueChange} placeholder="0" />
+                  </span>
                 </div>
-                <div className="flex justify-between"><span className="text-slate-500">After discount</span><span className="tabular-nums">{fmt(totalTk)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">Membership discount</span><span className="tabular-nums">{fmt(membershipDiscount)}</span></div>
                 <div className="flex justify-between"><span className="text-slate-500">VAT</span><span className="tabular-nums">0</span></div>
-                <div className="flex justify-between font-semibold text-slate-900 col-span-2 text-base border-t border-slate-200 pt-1 mt-1"><span>Total payable</span><span className="tabular-nums">{fmt(totalTk)}</span></div>
+                <div className="flex justify-between font-semibold text-slate-900 sm:col-span-2 text-base border-t border-slate-200 pt-1 mt-1"><span>Total payable</span><span className="tabular-nums">{fmt(totalTk)}</span></div>
               </div>
               {orderItems.some(item => item.discountPercent > 0 || item.discountAmount > 0) && (
                 <button type="button" onClick={clearDiscounts} className="inline-flex items-center justify-center gap-1 rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 h-8 mt-2 border border-red-300 text-red-700 hover:bg-red-50">Clear item discounts</button>
