@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import baseUrl from '../../Components/services/baseUrl';
 
-const HoldList = ({ isOpen, onClose, setUserInfo, setOrderItems }) => {
+const HoldList = ({ isOpen, onClose, onRestore, hasOpenBill }) => {
     const [sales, setSales] = useState([]);
 
     // Fetch sales data when the modal is opened
@@ -41,12 +41,8 @@ const HoldList = ({ isOpen, onClose, setUserInfo, setOrderItems }) => {
 
 
     const handleRestore = async (sale) => {
-        setOrderItems(sale.orderItems)
-        setUserInfo({
-            phone: sale.userInfo.phone,
-            name: sale.userInfo.name,
-            address: sale.userInfo.address,
-        });
+        if (hasOpenBill && !window.confirm('This replaces the bill that is open now. Continue?')) return;
+        onRestore(sale);
         handleDelete(sale._id);
         onClose();
     };

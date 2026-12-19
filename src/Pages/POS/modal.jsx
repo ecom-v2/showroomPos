@@ -39,7 +39,8 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
       if (!lookup.current) return;
       const order = response.data;
       // Only what was bought and not yet returned can be exchanged
-      const items = order.exchangedIn ? [] : order.cartItems
+      const delivered = ['delivered', 'partialReturn', 'exchange'].includes(order.lastStatusName);
+      const items = order.exchangedIn || !delivered ? [] : order.cartItems
         .map((item) => ({ ...item, quantity: item.quantity - (item.returnedQuantity || 0) }))
         .map((item) => ({ ...item, maxQuantity: item.quantity }))
         .filter((item) => item.maxQuantity > 0);
@@ -48,6 +49,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
       calculateExchangeDetails(items, order.totalAmount, order);
       setProblem(order.exchangedIn
         ? `This invoice was already exchanged (see ${order.exchangedIn}).`
+        : !delivered ? `This order cannot be exchanged: its status is "${order.lastStatusName}", not delivered.`
         : items.length === 0 ? 'Everything on this invoice was already returned.' : '');
     } catch (error) {
       if (!lookup.current) return;
@@ -99,11 +101,12 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
 
   const continueExchange = () => {
     if (!canContinue) return;
-    setUserInfo({
-      phone: data.phone,
-      name: data.name,
-      address: data.address,
-    })
+    // Take the customer from the original invoice, but keep what was typed if that invoice has none
+    setUserInfo((typed) => ({
+      phone: data.phone || typed.phone,
+      name: data.name || typed.name,
+      address: data.address || typed.address,
+    }))
     setExchangeAmount(exchangeDetails.cartTotal)
     setExchangeDetail({
       invoiceNo: data.invoice,

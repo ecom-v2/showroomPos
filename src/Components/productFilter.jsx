@@ -16,8 +16,18 @@ const FilterDropdown = ({ setProducts }) => {
     const dropdownRef = useRef(null);
 
     useEffect(() => {
-        fetchProducts();
+        let current = true; // a late reply for an earlier filter must not replace the newer list
+        fetchProducts(() => current);
+        return () => { current = false; };
     }, [filters]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const search = searchInput.trim();
+            setFilters(prev => prev.search === search ? prev : { ...prev, search });
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -53,37 +63,16 @@ const FilterDropdown = ({ setProducts }) => {
         };
     }, []);
 
-    const debounce = (func, delay) => {
-        let debounceTimer;
-        return (...args) => {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => func(...args), delay);
-        };
-    };
+    const [listSearch, setListSearch] = useState(''); // text typed inside an open dropdown
 
-    const handleSearch = debounce((searchTerm, type) => {
+    const handleListSearch = (searchTerm, type) => {
+        setListSearch(searchTerm);
         if (type === 'Brand') {
             setFilteredBrands(brands.filter(brand => brand.name.toLowerCase().includes(searchTerm.toLowerCase())));
         } else if (type === 'Category') {
             setFilteredCategories(categories.filter(category => category.name.toLowerCase().includes(searchTerm.toLowerCase())));
         } else if (type === 'Subcategory') {
             setFilteredSubCategories(subCategories.filter(subCategory => subCategory.name.toLowerCase().includes(searchTerm.toLowerCase())));
-        } else if (type === 'product') {
-            setFilters(prevFilters => ({
-                ...prevFilters,
-                search: searchTerm
-            }));
-        }
-    }, 300);
-
-    const handleFilterChange = (e) => {
-        const { name, value } = e.target;
-        if (name === 'search') {
-            setSearchInput(value);
-            handleSearch(value, 'product');
-        } else {
-            setFilters(prevFilters => ({ ...prevFilters, [name]: value }));
-            handleSearch(value, openDropdown);
         }
     };
 
@@ -91,7 +80,7 @@ const FilterDropdown = ({ setProducts }) => {
         if (e.key === "Enter") {
             setFilters(prevFilters => ({
                 ...prevFilters,
-                search: searchInput
+                search: searchInput.trim()
             }));
         }
     };
@@ -110,14 +99,15 @@ const FilterDropdown = ({ setProducts }) => {
             ...prevFilters,
             [type.toLowerCase()]: ''
         }));
-        setOpenDropdown(type);
+        setOpenDropdown(null);
     };
 
-    const fetchProducts = async () => {
+    const fetchProducts = async (isCurrent) => {
         let query = new URLSearchParams(filters).toString();
         const response = await fetch(`${baseUrl}/api/products/products-for-pos?${query}`);
+        if (!response.ok) return;
         const data = await response.json();
-        setProducts(data);
+        if (isCurrent()) setProducts(data);
     };
 
     return (
@@ -131,6 +121,7 @@ const FilterDropdown = ({ setProducts }) => {
                                 if (openDropdown === filter) {
                                     setOpenDropdown(null);
                                 } else {
+                                    handleListSearch('', filter);
                                     setOpenDropdown(filter);
                                 }
                             }}
@@ -156,9 +147,8 @@ const FilterDropdown = ({ setProducts }) => {
                                     type="text"
                                     placeholder={`Search ${filter.toLowerCase()}...`}
                                     className="p-2 w-full border-b border-gray-300"
-                                    name="search"
-                                    value={filters.search || ""}
-                                    onChange={(e) => handleFilterChange(e)}
+                                    value={listSearch}
+                                    onChange={(e) => handleListSearch(e.target.value, filter)}
                                 />
                                 {(filter === 'Brand' ? filteredBrands : filter === 'Category' ? filteredCategories : filteredSubCategories).length > 0 ? (
                                     (filter === 'Brand' ? filteredBrands : filter === 'Category' ? filteredCategories : filteredSubCategories).map((item) => (
@@ -183,7 +173,7 @@ const FilterDropdown = ({ setProducts }) => {
                     className="input input-bordered w-full h-12"
                     name="search"
                     value={searchInput}
-                    onChange={handleFilterChange}
+                    onChange={(e) => setSearchInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                 />
             </div>

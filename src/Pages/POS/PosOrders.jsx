@@ -51,6 +51,25 @@ const PosOrders = () => {
   const [membershipApplied, setMembershipApplied] = useState(false);
   const [isLoadingCustomer, setIsLoadingCustomer] = useState(false);
 
+  const [billNo, setBillNo] = useState(0); // changes with every new bill, so the Exchange box starts empty too
+
+  // Everything that belongs to one bill. Nothing of it may stay for the next customer.
+  const loadBill = ({ orderItems = [], userInfo = {}, bill } = {}) => {
+    setOrderItems(orderItems);
+    setUserInfo({ phone: userInfo.phone || '', name: userInfo.name || '', address: userInfo.address || '' });
+    setDiscount(bill?.discount || { type: 'percentage', value: 0 });
+    setCard(bill?.card || null);
+    setMembershipCode(bill?.card?.cardNumber || '');
+    setMembershipApplied(Boolean(bill?.membershipApplied && bill?.card));
+    setMembershipDiscount(0); // worked out again from the items when a card is applied
+    setExchangeAmount(bill?.exchangeAmount || 0);
+    setExchangeDetail(bill?.exchangeDetails || null);
+    setEmployeeId(bill?.employeeId || '');
+    setOrders([]);
+    setBarcode('');
+    setBillNo((n) => n + 1);
+  };
+
   const toggleAddMembershipModal = () => {
     setIsOpen(!isOpen);
   };
@@ -114,6 +133,7 @@ const PosOrders = () => {
       const result = await response.json();
       setCard(result);  // Set the fetched card data
     } catch (error) {
+      if (!membershipCode) setCard(null); // not the previous customer's card
       setError(error.message);  // Set error if any
     } finally {
       setLoading(false);
@@ -258,6 +278,8 @@ const PosOrders = () => {
   useEffect(() => {
     if (membershipApplied && card?.isActive) {
       setMembershipDiscount(r2((calculateTotalAmount() * card.discountPercentage) / 100));
+    } else if (membershipApplied && !card) {
+      clearMembershipDiscount(); // the card was taken away: so is its discount
     }
   }, [membershipApplied, card, calculateTotalAmount]);
 
@@ -540,6 +562,12 @@ const PosOrders = () => {
                 </div>
                 <div className="flex justify-between"><span className="text-slate-500">Membership discount</span><span className="tabular-nums">{fmt(membershipDiscount)}</span></div>
                 <div className="flex justify-between"><span className="text-slate-500">VAT</span><span className="tabular-nums">0</span></div>
+                {exchangeAmount > 0 && (
+                  <div className="flex items-center justify-between sm:col-span-2">
+                    <span className="text-slate-500">Exchange credit ({exchangeDetails?.invoiceNo}) <button type="button" onClick={() => { setExchangeAmount(0); setExchangeDetail(null); }} className="text-red-600 hover:underline cursor-pointer">Remove</button></span>
+                    <span className="tabular-nums">-{fmt(exchangeAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-semibold text-slate-900 sm:col-span-2 text-base border-t border-slate-200 pt-1 mt-1"><span>Total payable</span><span className="tabular-nums">{fmt(totalTk)}</span></div>
               </div>
               {orderItems.some(item => item.discountPercent > 0 || item.discountAmount > 0) && (
@@ -561,13 +589,7 @@ const PosOrders = () => {
               className="inline-flex items-center justify-center gap-1 rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 text-red-300 border border-red-400 hover:bg-red-500 hover:text-white"
               onClick={() => {
                 if (window.confirm('Are you sure you want to clear the cart?')) {
-                  setOrderItems([]);
-                  setDiscount((prevDiscount) => ({ ...prevDiscount, value: 0 }));
-                  setMembershipApplied(false);
-                  setMembershipDiscount(0);
-                  setEmployeeId('');
-                  setUserInfo({ phone: '', name: '', address: '' });
-                  setOrders([]);
+                  loadBill();
                 }
               }}
             >
@@ -582,11 +604,11 @@ const PosOrders = () => {
             <form method="dialog">
               <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
             </form>
-            <Modal setExchangeAmount={setExchangeAmount} setUserInfo={setUserInfo} setExchangeDetail={setExchangeDetail} />
+            <Modal key={billNo} setExchangeAmount={setExchangeAmount} setUserInfo={setUserInfo} setExchangeDetail={setExchangeDetail} />
           </div>
         </dialog>
-        <HoldList setUserInfo={setUserInfo} setOrderItems={setOrderItems} isOpen={isModalOpenList} onClose={handleCloseModalList} />
-        <HoldSaleModal setOrderItems={setOrderItems} setUserInfo={setUserInfo} setOrders={setOrders} userInfo={userInfo} orderItems={orderItems} isOpen={isModalOpen} onClose={handleCloseModal} />
+        <HoldList onRestore={loadBill} hasOpenBill={orderItems.length > 0 || exchangeAmount > 0} isOpen={isModalOpenList} onClose={handleCloseModalList} />
+        <HoldSaleModal onHeld={() => loadBill()} bill={{ discount, card, membershipApplied, exchangeAmount, exchangeDetails, employeeId }} userInfo={userInfo} orderItems={orderItems} isOpen={isModalOpen} onClose={handleCloseModal} />
         {modalVisible && (
           <SizeModal product={selectedProduct} onSizeSelect={handleSizeSelect} onClose={() => setModalVisible(false)} />
         )}

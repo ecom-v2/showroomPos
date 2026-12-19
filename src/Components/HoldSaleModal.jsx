@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import baseUrl from './services/baseUrl';
 
-const HoldSaleModal = ({ isOpen, onClose, orderItems, userInfo, setOrders, setUserInfo, setOrderItems }) => {
+const HoldSaleModal = ({ isOpen, onClose, orderItems, userInfo, bill, onHeld }) => {
     const [note, setNote] = useState('');
 
     if (!isOpen) return null;
@@ -15,25 +15,20 @@ const HoldSaleModal = ({ isOpen, onClose, orderItems, userInfo, setOrders, setUs
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ orderItems, userInfo, note , user:userId }),
+                body: JSON.stringify({ orderItems, userInfo, bill, note , user:userId }),
             });
 
             if (response.ok) {
-                const data = await response.json();
                 setNote('')
-                setUserInfo({
-                    phone: '',
-                    name: '',
-                    address: ''
-                })
-                setOrders([])
-                setOrderItems([])
+                onHeld(); // start the next bill empty
                 onClose();
             } else {
                 console.error('Failed to create hold:', response.statusText);
+                alert('The bill was not put on hold. Please try again.');
             }
         } catch (error) {
             console.error('Error creating hold:', error);
+            alert('The bill was not put on hold: no connection to the server.');
         }
     };
 
