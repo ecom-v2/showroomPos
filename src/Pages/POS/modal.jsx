@@ -12,26 +12,47 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
   });
   const [products, setProducts] = useState([]);
   const [data, setData] = useState({})
+  const [problem, setProblem] = useState(''); // why this invoice cannot be exchanged
 
   useEffect(() => {
-    if (invoiceNo) {
-      fetchOrderDetails();
-    }
+    // Look the invoice up once typing (or scanning) stops, and ignore replies for an earlier number
+    setData({});
+    setProducts([]);
+    setProblem('');
+    calculateExchangeDetails([], 0, {});
+    if (!invoiceNo.trim()) return;
+    const lookup = { current: true };
+    const timer = setTimeout(() => fetchOrderDetails(lookup), 300);
+    return () => {
+      lookup.current = false;
+      clearTimeout(timer);
+    };
   }, [invoiceNo]);
 
   const handleInvoiceChange = (e) => {
     setInvoiceNo(e.target.value);
   };
 
-  const fetchOrderDetails = async () => {
+  const fetchOrderDetails = async (lookup) => {
     try {
-      const response = await axios.get(`${baseUrl}/api/orders/order/invoice/${invoiceNo}`);
+      const response = await axios.get(`${baseUrl}/api/orders/order/invoice/${encodeURIComponent(invoiceNo.trim())}`);
+      if (!lookup.current) return;
       const order = response.data;
+      // Only what was bought and not yet returned can be exchanged
+      const items = order.exchangedIn ? [] : order.cartItems
+        .map((item) => ({ ...item, quantity: item.quantity - (item.returnedQuantity || 0) }))
+        .map((item) => ({ ...item, maxQuantity: item.quantity }))
+        .filter((item) => item.maxQuantity > 0);
       setData(order)
-      setProducts(order.cartItems);
-      calculateExchangeDetails(order.cartItems, order.totalAmount, order);
+      setProducts(items);
+      calculateExchangeDetails(items, order.totalAmount, order);
+      setProblem(order.exchangedIn
+        ? `This invoice was already exchanged (see ${order.exchangedIn}).`
+        : items.length === 0 ? 'Everything on this invoice was already returned.' : '');
     } catch (error) {
+      if (!lookup.current) return;
       console.error('Failed to fetch order details:', error);
+      setProblem(error.response?.status === 404 ? 'No sale found with this invoice number.' : 'Could not load this invoice. Please try again.');
     }
   };
 
@@ -49,7 +70,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
 
   const handleQuantityChange = (index, quantity) => {
     const updatedProducts = products.map((product, i) =>
-      i === index ? { ...product, quantity: parseInt(quantity, 10) } : product
+      i === index ? { ...product, quantity: Math.min(product.maxQuantity, Math.max(1, parseInt(quantity, 10) || 1)) } : product
     );
     setProducts(updatedProducts);
     calculateExchangeDetails(updatedProducts, exchangeDetails.exchangeTotal);
@@ -63,6 +84,8 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
 
   const clearExchange = () => {
     setInvoiceNo('');
+    setData({});
+    setProblem('');
     setExchangeDetails({
       exchangeProduct: 0,
       exchangeTotal: 0,
@@ -72,7 +95,10 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
     setProducts([]);
   };
 
+  const canContinue = Boolean(data?.invoice) && products.length > 0 && !problem;
+
   const continueExchange = () => {
+    if (!canContinue) return;
     setUserInfo({
       phone: data.phone,
       name: data.name,
@@ -152,6 +178,8 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
               />
             </div>
 
+            {problem && invoiceNo && <p role="alert" className="mt-3 text-center text-sm font-medium text-red-700">{problem}</p>}
+
             <div className="overflow-x-auto mt-4 border border-slate-200 rounded-lg">
               <table className="table table-sm w-full text-sm">
                 <thead>
@@ -171,7 +199,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
                         <input
                           type="number"
                           min="1"
-                          max={product.quantity}
+                          max={product.maxQuantity}
                           value={product.quantity}
                           onChange={(e) => handleQuantityChange(index, e.target.value)}
                           aria-label="Quantity" className="w-16 h-8 px-2 rounded-md border border-slate-300 text-sm"
@@ -203,6 +231,7 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
           </button>
           <button
             onClick={continueExchange}
+            disabled={!canContinue}
             className="inline-flex items-center justify-center rounded-lg px-4 h-10 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-green-600 text-white hover:bg-green-700 px-8"
           >
             Continue
