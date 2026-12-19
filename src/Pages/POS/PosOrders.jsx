@@ -591,7 +591,7 @@ const PosOrders = () => {
           <SizeModal product={selectedProduct} onSizeSelect={handleSizeSelect} onClose={() => setModalVisible(false)} />
         )}
         {paymentModalVisible && (
-          <PaymentModal employeeId={employeeId && employeeId !== 'none' ? employeeId : undefined} exchangeDetails={exchangeDetails} exchangeAmount={exchangeAmount} totalDiscount={totalDiscount} setPaymentModalVisible={setPaymentModalVisible} userInfo={userInfo} orderItems={orderItems} discount={discount} calculateTotalAmount={calculateTotalAmount} finalAmount={totalTk} cardNumber = {card?.cardNumber} membershipDiscount = {membershipDiscount}/>
+          <PaymentModal employeeId={employeeId && employeeId !== 'none' ? employeeId : undefined} exchangeDetails={exchangeDetails} exchangeAmount={exchangeAmount} totalDiscount={totalDiscount} setPaymentModalVisible={setPaymentModalVisible} userInfo={userInfo} orderItems={orderItems} calculateTotalAmount={calculateTotalAmount} finalAmount={totalTk} cardNumber = {card?.cardNumber} membershipDiscount = {membershipDiscount}/>
 
         )}
 

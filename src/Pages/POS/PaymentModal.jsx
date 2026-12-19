@@ -6,7 +6,7 @@ import { CiBarcode } from "react-icons/ci";
 import axios from 'axios';
 
 
-const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInfo, orderItems, discount, exchangeDetails, exchangeAmount,cardNumber, membershipDiscount }) => {
+const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInfo, orderItems, exchangeDetails, exchangeAmount,cardNumber, membershipDiscount, totalDiscount }) => {
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [payments, setPayments] = useState([
@@ -134,7 +134,6 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
     (acc, payment) => Math.round((acc + Number(payment.amount || 0)) * 100) / 100, 0
   );
   const [remark, setRemark] = useState('');
-  const totalDiscount = discount.type === 'percentage' ? finalAmount * discount.value / 100 : discount.value
 
   const change = Math.round((totalAmount - finalAmount) * 100) / 100;
   const totalOrderDiscount = orderItems.reduce((acc, item) => acc + item.discountAmount * item.quantity, 0);
@@ -172,7 +171,7 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
         paymentMethod: 'Cash on Delivery',
         totalAmount: finalAmount,
         userId: null,
-        discount: Number(totalDiscount) + Number(totalOrderDiscount),
+        discount: Math.round((Number(totalDiscount) + Number(totalOrderDiscount)) * 100) / 100,
         grandTotal: finalAmount,
         advanced: totalAmount,
         dueAmount: 0,

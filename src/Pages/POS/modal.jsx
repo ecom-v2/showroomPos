@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { exchangeCredit } from './exchangeCredit';
 import baseUrl from '../../Components/services/baseUrl';
 export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetail }) {
   const [invoiceNo, setInvoiceNo] = useState('');
@@ -28,16 +29,15 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
       const order = response.data;
       setData(order)
       setProducts(order.cartItems);
-      calculateExchangeDetails(order.cartItems, order.totalAmount);
+      calculateExchangeDetails(order.cartItems, order.totalAmount, order);
     } catch (error) {
       console.error('Failed to fetch order details:', error);
     }
   };
 
-  const calculateExchangeDetails = (cartItems, exchangeTotal) => {
-    // item.price is already the price after discount: do not take the discount off again
-    const cartTotal = Math.round(cartItems.reduce((total, item) => total + item.quantity * item.price, 0) * 100) / 100;
-    const difference = exchangeTotal - cartTotal;
+  const calculateExchangeDetails = (cartItems, exchangeTotal, order = data) => {
+    const cartTotal = exchangeCredit(order, cartItems);
+    const difference = Math.round((exchangeTotal - cartTotal) * 100) / 100;
 
     setExchangeDetails({
       exchangeProduct: cartItems.length,
