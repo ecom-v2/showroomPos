@@ -102,7 +102,7 @@ const Invoice = () => {
       {
         order.exchangeAmount  ? <div className=' flex justify-between border-b'>
         <p className=" font-bold">Exchange</p>
-        <p className=" ">{order.exchangeDetails.invoiceNo}</p>
+        <p className=" ">{order.exchangeDetails?.invoiceNo}</p>
       </div> : null
       }
      {
@@ -121,7 +121,7 @@ const Invoice = () => {
         {order?.exchangeDetails?.items?.map((item, index) => (
           <tr key={index}>
             <td className="py-1 font-bold">
-              {item.manualSku || `${item.SKU} - ${item.barcode} (${item.size})`}
+              <span className='text-[12px]'>{item.title}</span> <br /> {item.manualSku || `${item.SKU} - ${item.barcode} (${item.size})`}
             </td>
             <td className="py-1 pl-2 text-right font-bold">{item.quantity}</td>
             <td className="py-1 pl-2 text-right font-bold">{(item.price + item.discountAmount)}</td>
@@ -135,12 +135,16 @@ const Invoice = () => {
       <section className="mb-4 text-xs font-bold leading-6">
         <div className="flex justify-between">
           <p>Sub Total</p>
-          <p>{(order.totalAmount + order.discount + (Number(order?.membership?.membershipDiscount) || 0)).toFixed(2)}</p>
+          <p>{(order.totalAmount + order.discount + (Number(order.exchangeAmount) || 0) + (Number(order?.membership?.membershipDiscount) || 0)).toFixed(2)}</p>
         </div>
         <div className="flex justify-between">
           <p>Discount</p>
           <p>{Number(order.discount).toFixed(2)}</p>
         </div>
+        {order.exchangeAmount ? <div className="flex justify-between">
+          <p>Exchange Credit</p>
+          <p>{Number(order.exchangeAmount).toFixed(2)}</p>
+        </div> : null}
         {order?.membership && <div className="flex justify-between">
           <p>Membership Discount</p>
           <p>{Number(order?.membership?.membershipDiscount || 0).toFixed(2)}</p>
@@ -159,8 +163,8 @@ const Invoice = () => {
           
           {order.payments.map((item, index) => (
             <div key={index} className="flex  my-[2px]">
-              <div className="flex-1 text-start  ">{item.accountType}</div>
-              <div className="flex-1  text-center">{item.paymentOption}</div>
+              <div className="flex-1 text-start  ">{item.accountType || item.details?.accountType}</div>
+              <div className="flex-1  text-center">{item.paymentOption || item.details?.paymentOption}</div>
               <div className="flex-1  text-end">{item.amount}</div>
             </div>
           ))}
@@ -172,7 +176,7 @@ const Invoice = () => {
         </div>
         <div className="flex justify-between">
           <p>Change Amount</p>
-          <p>{order.advanced - order.totalAmount}</p>
+          <p>{(order.advanced - order.totalAmount).toFixed(2)}</p>
         </div>
       </section>
 

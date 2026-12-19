@@ -35,7 +35,8 @@ export default function Modal({ setUserInfo, setExchangeAmount, setExchangeDetai
   };
 
   const calculateExchangeDetails = (cartItems, exchangeTotal) => {
-    const cartTotal = cartItems.reduce((total, item) => total + item.quantity * (item.price - (item.discountAmount || 0)), 0);
+    // item.price is already the price after discount: do not take the discount off again
+    const cartTotal = Math.round(cartItems.reduce((total, item) => total + item.quantity * item.price, 0) * 100) / 100;
     const difference = exchangeTotal - cartTotal;
 
     setExchangeDetails({

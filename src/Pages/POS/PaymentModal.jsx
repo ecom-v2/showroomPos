@@ -17,6 +17,13 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
   const [giftAmount, setGiftAmount] = useState(0);
   const [appliedGiftCard, setAppliedGiftCard] = useState('')
 
+  // Fill a line's account options, and choose the account when there is only one
+  const withOptions = (payment, allAccounts) => {
+    const options = allAccounts.find((acc) => acc.accountType === payment.accountType)?.payments || [];
+    const only = options.length === 1 ? options[0] : null;
+    return { ...payment, paymentOptions: options, paymentOption: only?.paymentOption || '', accountNumber: only?.accountNumber || '' };
+  };
+
   // Fetch accounts data from API
   useEffect(() => {
     const fetchData = async () => {
@@ -24,7 +31,10 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
         const response = await fetch(`${baseUrl}/api/payment/showroom-accounts`);
         const data = await response.json();
         if (data && data.length > 0) {
-          setAccounts(data[0].accounts); // Assuming "accounts" is inside the first object
+          const loaded = data[0].accounts; // Assuming "accounts" is inside the first object
+          setAccounts(loaded);
+          // Lines shown before the accounts arrived (the default Cash line) still need their options
+          setPayments((prev) => prev.map((p) => p.paymentOptions ? p : withOptions(p, loaded)));
         }
       } catch (error) {
         console.error('Error fetching accounts:', error);
@@ -37,15 +47,10 @@ const PaymentModal = ({ employeeId, setPaymentModalVisible, finalAmount, userInf
   }, []);
   // Handle the account type selection
   const handleAccountTypeChange = (id, value) => {
-    // Find payment options for the selected account type
-    const selectedAccount = accounts.find((acc) => acc.accountType === value);
-    
-    const paymentOptions = selectedAccount ? selectedAccount.payments : [];
-
     setPayments((prevPayments) =>
       prevPayments.map((payment) =>
         payment.id === id
-          ? { ...payment, accountType: value, paymentOption: '', accountNumber: '', paymentOptions } // Reset paymentOption and set new options
+          ? withOptions({ ...payment, accountType: value }, accounts)
           : payment
       )
     );
